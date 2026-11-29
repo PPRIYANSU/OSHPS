@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.env
+# Local runtime data (created automatically; never commit real or test health data)
+database/*.db
+database/*.db-journal
+# Raw datasets are downloaded by you under their own licence; trained models are reproducible
+data/raw/*.csv
+data/raw/*.data
+models/*.pkl
+models/*_metrics.json

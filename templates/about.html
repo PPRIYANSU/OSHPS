@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<div class="container page-head"><h1 style="font-size:clamp(1.6rem,3.4vw,2.3rem)">About OSHPS</h1>
+  <p class="muted">How predictions are produced, which data they come from, and what they cannot tell you.</p></div>
+<div class="container stack" style="padding-bottom:3rem">
+  <div class="notice notice-warn" id="disclaimer" role="note"><div><strong>Medical disclaimer</strong><p>{{ DISCLAIMER }} OSHPS does not recommend medicines or treatments, and no accuracy figure on this page should be read as clinical reliability.</p></div></div>
+
+  <section class="card"><h2>How it works</h2>
+    <p>Your values are validated, arranged in the same column order used in training, and passed to a scikit-learn pipeline. The pipeline fills in missing values, scales the inputs and applies the selected classifier. The predicted class becomes the risk category: <em>lower</em> or <em>higher estimated risk</em>.</p>
+    <p>For each module two algorithms (Logistic Regression and Random Forest) were compared with 5-fold cross-validation on the training split only; the better cross-validated ROC-AUC was selected, then evaluated once on a held-out test split. Preprocessing is fitted inside the pipeline so test data never influences training.</p>
+  </section>
+
+  {% for key, mod in MODULES.items() %}
+  {% set ds = datasets[key] %}{% set info = model_info[key] %}
+  <section class="card">
+    <h2>{{ mod.title }}</h2>
+    <p><strong>Dataset:</strong> {{ ds.name }}. {{ ds.origin }}</p>
+    <p class="muted" style="font-size:.92rem"><strong>Citation:</strong> {{ ds.citation }}<br><strong>Population:</strong> {{ ds.population_note }}<br><strong>Licence:</strong> {{ ds.licence_note }}</p>
+    {% if info %}
+      <p><strong>Selected model:</strong> {{ info.model_name }} ({{ info.selection_rule }}). Trained {{ info.trained_at|nice_time }} on {{ info.split.n_train }} rows; tested on {{ info.split.n_test }} held-out rows.</p>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Algorithm</th><th>CV ROC-AUC</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>Test ROC-AUC</th></tr></thead>
+        <tbody>{% for name, m in info.metrics.items() %}
+          <tr><td>{{ name }}{% if name == info.model_name %} <span class="badge badge-green">selected</span>{% endif %}</td>
+          <td>{{ '%.3f'|format(m.cv_roc_auc_mean) }}</td><td>{{ '%.3f'|format(m.test.accuracy) }}</td><td>{{ '%.3f'|format(m.test.precision) }}</td>
+          <td>{{ '%.3f'|format(m.test.recall) }}</td><td>{{ '%.3f'|format(m.test.f1) }}</td><td>{{ '%.3f'|format(m.test.roc_auc) }}</td></tr>{% endfor %}
+        </tbody></table></div>
+      {% set cm = info.metrics[info.model_name].test.confusion_matrix %}
+      <p class="muted" style="font-size:.9rem;margin-top:.6rem">Confusion matrix of the selected model on the test split: true negatives {{ cm.tn }}, false positives {{ cm.fp }}, false negatives {{ cm.fn }}, true positives {{ cm.tp }}. These figures describe performance on this one public dataset, not in real clinical use.</p>
+    {% else %}
+      <div class="notice notice-warn"><div><strong>Model not trained yet</strong><p>Run <code>python -m ml.train_{{ key }}</code> to train it. Measured results will be shown here afterwards.</p></div></div>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  <section class="card"><h2>Limitations</h2>
+    <p>The datasets are small, come from specific populations and were collected decades ago. The models cannot account for symptoms, medications, other conditions or anything you did not enter, and results may not apply to people unlike those in the data. Scores are not calibrated probabilities. Use OSHPS to learn about machine learning, not to make health decisions.</p>
+  </section>
+</div>
+{% endblock %}

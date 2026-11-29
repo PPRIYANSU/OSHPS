@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <h1>Check diabetes and heart-disease risk factors against public research data</h1>
+      <p class="lead">Enter a few routine measurements. OSHPS passes them through machine-learning models trained on published datasets and shows an estimated risk category, with every result saved to your history.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('diabetes_page') }}">Start diabetes check</a>
+        <a class="btn btn-green" href="{{ url_for('heart_page') }}">Start heart disease check</a>
+        <a class="btn btn-ghost" href="{{ url_for('dashboard_page') }}">Open dashboard</a>
+      </div>
+    </div>
+    <figure class="trace" aria-label="Illustration of a heartbeat trace">
+      <svg viewBox="0 0 400 170" role="img" aria-hidden="true">
+        <g class="grid-line"><path d="M0 34H400M0 85H400M0 136H400M50 0V170M150 0V170M250 0V170M350 0V170"/></g>
+        <polyline class="ecg" points="0,92 70,92 88,92 100,70 112,92 140,92 156,92 168,150 184,18 200,118 214,92 250,92 270,92 284,76 304,76 318,92 400,92"/>
+      </svg>
+      <figcaption>Educational prototype: estimates only, never a diagnosis.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head"><h2>Choose a prediction module</h2><p class="muted">Each module uses its own model and its own set of inputs.</p></div>
+    <div class="grid grid-2">
+      <article class="card module-card">
+        <div class="icon icon-blue" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></div>
+        <h3>Diabetes prediction</h3>
+        <p class="muted">Age, pregnancies, glucose, blood pressure, skin thickness, insulin, BMI and family-history score.</p>
+        <a class="btn btn-primary" href="{{ url_for('diabetes_page') }}">Open diabetes form</a>
+      </article>
+      <article class="card module-card">
+        <div class="icon icon-green" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9.2C1.6 7.400 4 4 7.300 4c2 0 3.600 1 4.700 2.600C13.100 5 14.700 4 16.700 4 20 4 22.400 7.400 21 10.800 19 15.600 12 20 12 20z"/></svg></div>
+        <h3>Heart disease prediction</h3>
+        <p class="muted">Age, gender, chest pain type, resting blood pressure, cholesterol, fasting blood sugar, ECG, heart rate, angina and ST-segment values.</p>
+        <a class="btn btn-green" href="{{ url_for('heart_page') }}">Open heart disease form</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="section-head"><h2>How it works</h2></div>
+    <ol class="steps">
+      <li><h3>Enter your values</h3><p class="muted">Every field is checked in the browser and again on the server before anything is processed.</p></li>
+      <li><h3>The model estimates</h3><p class="muted">A trained scikit-learn model places the values in a risk category: lower or higher estimated risk.</p></li>
+      <li><h3>Review and keep a record</h3><p class="muted">The result and your inputs are stored in a local history you can reopen or delete at any time.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="about-system" style="padding-top:0">
+  <div class="container grid grid-2">
+    <div class="card">
+      <h3>About the system</h3>
+      <p class="muted">OSHPS is a Software Engineering Lab mini-project built with Flask, SQLite and scikit-learn. The models are trained on public datasets (Pima Indians Diabetes and the UCI Cleveland heart-disease data) and evaluated on held-out data; the About page lists the datasets, methods and measured results.</p>
+      <a href="{{ url_for('about_page') }}">Read the methodology</a>
+    </div>
+    <div class="notice notice-warn" role="note" id="disclaimer">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01"/></svg>
+      <div><strong>Medical disclaimer</strong><p>{{ DISCLAIMER }} OSHPS does not recommend medicines or treatments.</p></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

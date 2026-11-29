@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="container page-head"><h1 style="font-size:clamp(1.6rem,3.4vw,2.3rem)">Health prediction dashboard</h1>
+  <p class="muted">Choose a module to begin, or review your earlier activity.</p></div>
+<div class="container" style="padding-bottom:3rem">
+  <div class="grid grid-2" style="margin-bottom:1.25rem">
+    <article class="card module-card">
+      <h3>Diabetes prediction</h3>
+      <p class="muted">8 inputs · Pima Indians Diabetes dataset · {% if models_ready.diabetes %}<span class="badge badge-green">Model ready</span>{% else %}<span class="badge badge-amber">Model not trained</span>{% endif %}</p>
+      <a class="btn btn-primary" href="{{ url_for('diabetes_page') }}">Start diabetes check</a>
+    </article>
+    <article class="card module-card">
+      <h3>Heart disease prediction</h3>
+      <p class="muted">11 inputs · UCI Cleveland heart-disease dataset · {% if models_ready.heart %}<span class="badge badge-green">Model ready</span>{% else %}<span class="badge badge-amber">Model not trained</span>{% endif %}</p>
+      <a class="btn btn-green" href="{{ url_for('heart_page') }}">Start heart disease check</a>
+    </article>
+  </div>
+  <div class="grid grid-3" style="margin-bottom:1.25rem">
+    <div class="card stat"><span class="num" id="stat-total">{{ stats.total }}</span><span class="label">Total assessments</span></div>
+    <div class="card stat"><span class="num" id="stat-diabetes">{{ stats.diabetes }}</span><span class="label">Diabetes assessments</span></div>
+    <div class="card stat"><span class="num" id="stat-heart">{{ stats.heart }}</span><span class="label">Heart disease assessments</span></div>
+  </div>
+  {% if stats.total %}
+  <p class="muted">Most recent assessment: {{ stats.latest|nice_time }}</p>
+  <div class="grid grid-3">
+    <section class="card"><h3>Assessments by module</h3><div class="chart-box"><canvas id="chart-modules" aria-label="Bar chart of assessments by module" role="img"></canvas></div></section>
+    <section class="card"><h3>Estimated risk categories</h3><div class="chart-box"><canvas id="chart-risk" aria-label="Chart of estimated risk categories" role="img"></canvas></div></section>
+    <section class="card"><h3>Last 14 days</h3><div class="chart-box"><canvas id="chart-timeline" aria-label="Chart of assessments per day" role="img"></canvas></div></section>
+  </div>
+  {% else %}
+  <div class="card empty"><h3>No activity yet</h3><p>Charts appear after your first completed assessment.</p></div>
+  {% endif %}
+  <script id="stats-data" type="application/json">{{ stats|tojson }}</script>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}

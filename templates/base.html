@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}OSHPS{% endblock %} · Online Smart Health Prediction System</title>
+  <meta name="description" content="Educational machine-learning prototype that estimates diabetes and heart disease risk categories.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231558b0'/%3E%3Cpath d='M4 17h6l3-7 5 13 3-6h7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+{% set path = request.path %}
+<header class="site-header">
+  <div class="container header-row">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="OSHPS home">
+      <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1558b0"/><path d="M4 17h6l3-7 5 13 3-6h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>OSHPS<small>Smart Health Prediction</small></span>
+    </a>
+    <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg> Menu
+    </button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="{{ url_for('index') }}" {% if path == '/' %}aria-current="page"{% endif %}>Home</a>
+      <a href="{{ url_for('dashboard_page') }}" {% if path == '/dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+      <a href="{{ url_for('diabetes_page') }}" {% if path == '/diabetes' %}aria-current="page"{% endif %}>Diabetes</a>
+      <a href="{{ url_for('heart_page') }}" {% if path == '/heart' %}aria-current="page"{% endif %}>Heart disease</a>
+      <a href="{{ url_for('history_page') }}" {% if path == '/history' %}aria-current="page"{% endif %}>History</a>
+      <a href="{{ url_for('about_page') }}" {% if path == '/about' %}aria-current="page"{% endif %}>About</a>
+    </nav>
+  </div>
+</header>
+<main id="main">{% block content %}{% endblock %}</main>
+<footer class="site-footer">
+  <div class="container">
+    <p><strong>Medical disclaimer.</strong> {{ DISCLAIMER }}</p>
+    <p>Academic mini-project · Software Engineering Lab · <a href="{{ url_for('about_page') }}">About the models and datasets</a></p>
+  </div>
+</footer>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,59 @@
+{# Shared prediction form. Expects: module (ModuleSpec), samples (list). #}
+<div class="container page-head">
+  <div class="breadcrumb muted"><a href="{{ url_for('dashboard_page') }}">Dashboard</a> / {{ module.title }}</div>
+  <h1 style="font-size:clamp(1.6rem,3.4vw,2.3rem)">{{ module.title }}</h1>
+  <p class="muted">{{ module.tagline }}</p>
+</div>
+<div class="container form-layout">
+  <section class="card">
+    {% if not models_ready[module.key] %}
+    <div class="notice notice-error form-error" role="alert">
+      <div><strong>The {{ module.key }} model has not been trained on this computer yet.</strong>
+      <p>Predictions are unavailable until you run <code>python -m ml.train_{{ module.key }}</code> (see README, "Train the models").</p></div>
+    </div>
+    {% endif %}
+    <div class="notice notice-error form-error" id="form-error" role="alert" hidden><div><strong id="form-error-title">Please check the form</strong><p id="form-error-text"></p></div></div>
+    <form id="predict-form" data-module="{{ module.key }}" novalidate>
+      <div class="field-grid">
+        {% for f in module.fields %}
+        <div class="field" data-field="{{ f.name }}">
+          <label for="f-{{ f.name }}">{{ f.label }}{% if f.unit %} <span class="unit">({{ f.unit }})</span>{% endif %}</label>
+          {% if f.kind == 'choice' %}
+          <select id="f-{{ f.name }}" name="{{ f.name }}" data-kind="choice" data-label="{{ f.label }}" required aria-describedby="e-{{ f.name }}">
+            <option value="">Select…</option>
+            {% for value, text in f.choices %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+          </select>
+          {% else %}
+          <input id="f-{{ f.name }}" name="{{ f.name }}" type="number" inputmode="{{ 'numeric' if f.kind == 'int' else 'decimal' }}"
+                 step="{{ f.step }}" data-kind="{{ f.kind }}" data-label="{{ f.label }}" data-unit="{{ f.unit }}"
+                 data-min="{{ f.min }}" data-max="{{ f.max }}" required aria-describedby="e-{{ f.name }}"
+                 placeholder="{{ f.min|string }} – {{ f.max|string }}">
+          {% endif %}
+          {% if f.help %}<div class="hint">{{ f.help }}</div>{% endif %}
+          <div class="error" id="e-{{ f.name }}" role="alert"></div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="submit-btn"><span class="spinner" aria-hidden="true"></span><span class="btn-text">Get estimate</span></button>
+        <button type="reset" class="btn btn-ghost" id="reset-btn">Clear form</button>
+      </div>
+    </form>
+  </section>
+  <aside class="grid">
+    <div class="card side-card">
+      <h3>Try example values</h3>
+      <p class="muted" style="font-size:.9rem">Made-up numbers for demonstrations only. They are not patient data.</p>
+      <div class="sample-list">
+        {% for s in samples %}<button type="button" class="btn btn-ghost btn-sm" data-sample='{{ s["values"]|tojson }}'>{{ s["label"] }}</button>{% endfor %}
+      </div>
+      <h3>Before you start</h3>
+      <ul>
+        <li>All fields are required.</li>
+        <li>Use values from a recent measurement or lab report.</li>
+        <li>The result is an estimate, not a diagnosis.</li>
+      </ul>
+    </div>
+    <div class="notice notice-warn" role="note"><div><strong>Educational prototype</strong><p>Please consult a qualified medical professional about any health concern.</p></div></div>
+  </aside>
+</div>

@@ -1,0 +1,6 @@
+# Runtime dependencies (tested with Python 3.12; Python 3.10+ is supported)
+Flask>=3.0
+pandas>=2.0
+numpy>=1.24
+scikit-learn>=1.3
+joblib>=1.3

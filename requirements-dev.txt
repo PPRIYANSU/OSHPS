@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8.0
+# Optional, only for tests/ui_checks.py (browser tests):
+playwright>=1.40

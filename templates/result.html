@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Result #{{ record.id }}{% endblock %}
+{% block content %}
+{% set high = record.prediction_label == 1 %}
+<div class="container page-head">
+  <div class="breadcrumb muted"><a href="{{ url_for('history_page') }}">History</a> / Assessment #{{ record.id }}</div>
+  <h1 style="font-size:clamp(1.6rem,3.4vw,2.3rem)">Your estimated result</h1>
+</div>
+<div class="container" style="padding-bottom:3rem">
+  <div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:1.5rem" id="result-grid">
+    <div class="grid">
+      <section class="result-card {{ 'result-high' if high else 'result-low' }}" aria-live="polite">
+        <span class="badge {{ 'badge-amber' if high else 'badge-green' }}" style="justify-self:start">{{ module.title }}</span>
+        <p class="category" id="risk-category">{{ record.risk_category }}</p>
+        <p style="margin:0">
+          {% if high %}The model placed these values closer to the group of people in its training data who had the condition.
+          {% else %}The model placed these values closer to the group of people in its training data who did not have the condition.{% endif %}
+          This is a statistical estimate, not a diagnosis.
+        </p>
+        {% if record.model_score is not none %}
+        <div style="margin-top:.6rem">
+          <div style="font-size:.88rem">Model score: <strong>{{ '%.2f'|format(record.model_score) }}</strong> out of 1.00</div>
+          <div class="meter" role="img" aria-label="Model score {{ '%.2f'|format(record.model_score) }} out of 1"><span style="width:{{ (record.model_score*100)|round(0) }}%"></span></div>
+          <div class="muted" style="font-size:.82rem;margin-top:.3rem">An uncalibrated model output. It is not the probability that you have, or will develop, the condition.</div>
+        </div>
+        {% endif %}
+      </section>
+      {% if record.notes %}
+      <div class="notice notice-warn" role="note"><div><strong>Check your values</strong>{% for n in record.notes %}<p>{{ n }}</p>{% endfor %}</div></div>
+      {% endif %}
+      <div class="notice notice-info" role="note"><div><strong>What should I do with this?</strong>
+        <p>Treat it as a prompt for conversation, not a conclusion. A healthcare professional can interpret your measurements properly. OSHPS does not recommend medicines or treatments.</p></div></div>
+      <div class="form-actions" style="margin-top:0">
+        <a class="btn btn-primary" href="{{ url_for(module.key + '_page') }}">Perform another {{ module.key }} prediction</a>
+        <a class="btn btn-ghost" href="{{ url_for('history_page') }}">View history</a>
+        <button class="btn btn-danger" id="delete-result" data-id="{{ record.id }}" type="button">Delete this record</button>
+      </div>
+    </div>
+    <section class="card">
+      <h3>Assessment details</h3>
+      <table class="summary-table">
+        <tr><th scope="row">Prediction category</th><td>{{ module.title }}</td></tr>
+        <tr><th scope="row">Date and time</th><td>{{ record.created_at|nice_time }}</td></tr>
+        <tr><th scope="row">Model used</th><td>{{ record.model_name }}</td></tr>
+      </table>
+      <h3 style="margin-top:1.2rem">Input summary</h3>
+      <table class="summary-table">
+        {% for label, text in summary %}<tr><th scope="row">{{ label }}</th><td>{{ text }}</td></tr>{% endfor %}
+      </table>
+    </section>
+  </div>
+  <div class="notice notice-warn" role="note" style="margin-top:1.5rem"><div><strong>Medical disclaimer</strong><p>{{ DISCLAIMER }}</p></div></div>
+</div>
+<style>@media (max-width: 860px) { #result-grid { grid-template-columns: 1fr !important; } }</style>
+{% endblock %}
