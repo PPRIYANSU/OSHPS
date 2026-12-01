@@ -3,16 +3,19 @@
 Educational prototype. Not a medical device; outputs are model estimates, not diagnoses.
 Run:  python app.py        (then open http://127.0.0.1:5000)
 """
+import hmac
 import logging
 import os
+import secrets
 from datetime import datetime
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.exceptions import HTTPException
 
 from ml.preprocessing import DATASET_INFO
 from ml.schema import MODULES, SAMPLES
+from services.auth import AuthService
 from services.dashboard import DashboardService
 from services.database import DatabaseError, DatabaseService
 from services.model_service import ModelNotAvailableError, ModelService
@@ -54,7 +57,12 @@ def create_app(config=None):
     models = ModelService(app.config["MODEL_DIR"])
     predictor = PredictionService(ValidationService(), models, db)
     dashboard = DashboardService(db)
+    auth = AuthService(db)
     app.extensions["oshps"] = {"db": db, "models": models}
+    # Sessions are used only for the optional account feature. Set OSHPS_SECRET_KEY to keep
+    # users signed in across restarts; otherwise a random key is generated at start-up.
+    app.secret_key = os.environ.get("OSHPS_SECRET_KEY") or secrets.token_hex(32)
+    app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -66,9 +74,20 @@ def create_app(config=None):
         except (TypeError, ValueError):
             return value or "-"
 
+    def csrf_token():
+        if "csrf" not in session:
+            session["csrf"] = secrets.token_hex(16)
+        return session["csrf"]
+
+    def csrf_ok():
+        return hmac.compare_digest(request.form.get("csrf_token", ""), session.get("csrf", ""))
+
     @app.context_processor
     def inject_globals():
-        return {"MODULES": MODULES, "DISCLAIMER": DISCLAIMER,
+        user = db.get_user(session["uid"]) if "uid" in session else None
+        if "uid" in session and user is None:
+            session.pop("uid")                      # account no longer exists
+        return {"MODULES": MODULES, "DISCLAIMER": DISCLAIMER, "current_user": user, "csrf_token": csrf_token,
                 "models_ready": {k: models.is_available(k) for k in MODULES}}
 
     def wants_json():
@@ -115,6 +134,40 @@ def create_app(config=None):
     def about_page():
         info = {k: models.info(k) for k in MODULES}
         return render_template("about.html", model_info=info, datasets=DATASET_INFO)
+
+    # ------------------------------------------------------------------ optional accounts
+    def auth_page(template, action):
+        """Shared handler for /signin and /signup (HTML form posts, CSRF protected)."""
+        if "uid" in session:
+            return redirect(url_for("index"))
+        if request.method == "GET":
+            return render_template(template, errors={}, values={})
+        values = {"username": request.form.get("username", "").strip()[:30]}
+        if not csrf_ok():
+            return render_template(template, errors={"_form": "Your session expired. Please try again."}, values=values), 400
+        errors, user = action(request.form)
+        if errors:
+            return render_template(template, errors=errors, values=values), 401 if "_form" in errors else 422
+        session.clear()                              # new session on login (prevents fixation)
+        session["uid"] = user["id"]
+        return redirect(url_for("index"))
+
+    @app.route("/signup", methods=["GET", "POST"])
+    def signup_page():
+        return auth_page("signup.html", lambda f: auth.register(f.get("username"), f.get("password"), f.get("confirm")))
+
+    @app.route("/signin", methods=["GET", "POST"])
+    def signin_page():
+        def attempt(f):
+            user = auth.authenticate(f.get("username"), f.get("password"))
+            return ({}, user) if user else ({"_form": "Invalid username or password."}, None)
+        return auth_page("signin.html", attempt)
+
+    @app.post("/signout")
+    def signout():
+        if csrf_ok():
+            session.clear()
+        return redirect(url_for("index"))
 
     # ------------------------------------------------------------------ REST API
     @app.get("/api/health")

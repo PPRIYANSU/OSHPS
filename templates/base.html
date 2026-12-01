@@ -27,6 +27,12 @@
       <a href="{{ url_for('heart_page') }}" {% if path == '/heart' %}aria-current="page"{% endif %}>Heart disease</a>
       <a href="{{ url_for('history_page') }}" {% if path == '/history' %}aria-current="page"{% endif %}>History</a>
       <a href="{{ url_for('about_page') }}" {% if path == '/about' %}aria-current="page"{% endif %}>About</a>
+      {% if current_user %}
+      <form method="post" action="{{ url_for('signout') }}" class="nav-user"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><span class="muted" title="Signed in">{{ current_user.username }}</span><button class="btn btn-ghost btn-sm" type="submit">Sign out</button></form>
+      {% else %}
+      <a href="{{ url_for('signin_page') }}" {% if path == '/signin' %}aria-current="page"{% endif %}>Sign in</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('signup_page') }}" style="color:#fff">Sign up</a>
+      {% endif %}
     </nav>
   </div>
 </header>

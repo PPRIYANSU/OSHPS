@@ -1,0 +1,34 @@
+{# Shared sign-in / sign-up card. Expects: mode ('signin'|'signup'), errors, values #}
+<div class="container auth-wrap">
+  <section class="card auth-card">
+    <h1 style="font-size:1.6rem">{{ 'Create your account' if mode == 'signup' else 'Sign in' }}</h1>
+    <p class="muted">{{ 'Choose a username and password. No email or personal details are needed.' if mode == 'signup' else 'Welcome back. Signing in is optional: every prediction feature also works without an account.' }}</p>
+    {% if errors.get('_form') %}<div class="notice notice-error form-error" role="alert"><div><strong>{{ errors['_form'] }}</strong></div></div>{% endif %}
+    <form method="post" action="{{ url_for('signup_page' if mode == 'signup' else 'signin_page') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field {{ 'invalid' if errors.get('username') }}" style="margin-bottom:1rem">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" autocomplete="username" required minlength="3" maxlength="30" value="{{ values.get('username', '') }}" autofocus>
+        {% if mode == 'signup' %}<div class="hint">3-30 letters, numbers or underscores.</div>{% endif %}
+        <div class="error" role="alert">{{ errors.get('username', '') }}</div>
+      </div>
+      <div class="field {{ 'invalid' if errors.get('password') }}" style="margin-bottom:1rem">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="{{ 'new-password' if mode == 'signup' else 'current-password' }}" required maxlength="128">
+        {% if mode == 'signup' %}<div class="hint">At least 8 characters.</div>{% endif %}
+        <div class="error" role="alert">{{ errors.get('password', '') }}</div>
+      </div>
+      {% if mode == 'signup' %}
+      <div class="field {{ 'invalid' if errors.get('confirm') }}" style="margin-bottom:1rem">
+        <label for="confirm">Confirm password</label>
+        <input id="confirm" name="confirm" type="password" autocomplete="new-password" required maxlength="128">
+        <div class="error" role="alert">{{ errors.get('confirm', '') }}</div>
+      </div>
+      {% endif %}
+      <button type="submit" class="btn btn-primary" style="width:100%">{{ 'Sign up' if mode == 'signup' else 'Sign in' }}</button>
+    </form>
+    <p class="muted" style="margin:1rem 0 0;font-size:.92rem">
+      {% if mode == 'signup' %}Already have an account? <a href="{{ url_for('signin_page') }}">Sign in</a>{% else %}New here? <a href="{{ url_for('signup_page') }}">Create an account</a>{% endif %}
+    </p>
+  </section>
+</div>

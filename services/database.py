@@ -18,11 +18,22 @@ CREATE TABLE IF NOT EXISTS assessments (
     created_at        TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_assessments_created ON assessments (created_at);
+
+CREATE TABLE IF NOT EXISTS users (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    username       TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash  TEXT    NOT NULL,
+    created_at     TEXT    NOT NULL
+);
 """
 
 
 class DatabaseError(Exception):
     """Wraps sqlite3 errors so callers do not depend on the driver."""
+
+
+class DuplicateUserError(DatabaseError):
+    """The username is already registered."""
 
 
 class DatabaseService:
@@ -113,3 +124,31 @@ class DatabaseService:
                     "by_day": [dict(r) for r in by_day], "latest": latest}
         except sqlite3.Error as exc:
             raise DatabaseError(f"Could not compute statistics: {exc}") from exc
+
+    # ------------------------------------------------------------ users (optional accounts)
+    def create_user(self, username, password_hash):
+        try:
+            with closing(self._connect()) as conn, conn:
+                cur = conn.execute("INSERT INTO users (username, password_hash, created_at) VALUES (?,?,?)",
+                                   (username, password_hash, datetime.now().isoformat(sep=" ", timespec="seconds")))
+                return cur.lastrowid
+        except sqlite3.IntegrityError as exc:
+            raise DuplicateUserError("That username is already taken.") from exc
+        except sqlite3.Error as exc:
+            raise DatabaseError(f"Could not create the account: {exc}") from exc
+
+    def get_user_by_username(self, username):
+        try:
+            with closing(self._connect()) as conn:
+                row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+            return dict(row) if row else None
+        except sqlite3.Error as exc:
+            raise DatabaseError(f"Could not read the account: {exc}") from exc
+
+    def get_user(self, user_id):
+        try:
+            with closing(self._connect()) as conn:
+                row = conn.execute("SELECT id, username, created_at FROM users WHERE id = ?", (user_id,)).fetchone()
+            return dict(row) if row else None
+        except sqlite3.Error as exc:
+            raise DatabaseError(f"Could not read the account: {exc}") from exc
